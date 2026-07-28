@@ -6,13 +6,62 @@
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-  <h1>Sudoku Game</h1>
-  <div id="sudoku-board"></div>
-  <div class="controls">
-    <button id="new-game">New Game</button>
-    <button id="check-solution">Check Solution</button>
-    <span id="message"></span>
+  <div class="top-bar">
+    <h1>Sudoku</h1>
+    <button id="theme-toggle" type="button" class="theme-toggle" aria-pressed="false">Dark Mode</button>
   </div>
+  <main class="app-root">
+      <section class="game-panel">
+        <div class="top-controls">
+          <div class="difficulty-group">
+            <label for="difficulty-select">Difficulty</label>
+            <select id="difficulty-select">
+              <option value="Easy">Easy</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
+          </div>
+          <div class="name-group">
+            <label for="player-name">Name</label>
+            <input id="player-name" type="text" placeholder="Anonymous" maxlength="20" />
+          </div>
+          <div class="action-group">
+            <button id="new-game" class="primary">New Game</button>
+          </div>
+        </div>
+
+        <div class="board-area">
+          <div class="board-column">
+            <div id="sudoku-board" class="board"></div>
+            <div class="below-board">
+              <div id="timer" class="timer">00:00</div>
+              <div id="message" class="message"></div>
+              <div id="hint-count" class="hint-count">Hints used: 0</div>
+            </div>
+            <div class="leaderboard-panel">
+              <h2>Top 10 Fastest Times</h2>
+              <table id="leaderboard" class="leaderboard-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Time</th>
+                    <th>Difficulty</th>
+                    <th>Hints</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <aside class="side-controls">
+            <button id="hint-button" class="secondary">Hint</button>
+            <button id="check-puzzle" class="secondary">Check Puzzle</button>
+          </aside>
+        </div>
+      </section>
+    </main>
   <script src="/static/main.js"></script>
 </body>
 </html>
