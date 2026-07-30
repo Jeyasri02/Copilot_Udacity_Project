@@ -6,6 +6,7 @@ let puzzle = [];
 let solution = [];
 let hintsUsed = 0;
 let gameActive = false;
+let leaderboardSaved = false;
 let currentDifficulty = 'Medium';
 
 const Timer = {
@@ -354,12 +355,15 @@ function completeGame() {
   const msg = document.getElementById('message');
   msg.style.color = '#388e3c';
   msg.innerText = 'Congratulations! You solved the puzzle!';
-  addLeaderboardEntry({
-    name: getPlayerName(),
-    difficulty: currentDifficulty,
-    hints_used: hintsUsed,
-    time_ms: Timer.getElapsed()
-  });
+  if (!leaderboardSaved) {
+    addLeaderboardEntry({
+      name: getPlayerName(),
+      difficulty: currentDifficulty,
+      hints_used: hintsUsed,
+      time_ms: Timer.getElapsed()
+    });
+    leaderboardSaved = true;
+  }
 }
 // Note: earlier versions of `applyHint` and `checkPuzzle` were duplicated
 // in the file. The implementations below provide the single canonical
@@ -466,8 +470,34 @@ function checkPuzzle() {
   clearCheckHighlights();
   const conflicts = findConflicts(values);
   const inputs = getBoardInputs();
+  const wrongCells = new Set();
+
+  if (solution && solution.length === SIZE) {
+    for (let row = 0; row < SIZE; row++) {
+      for (let col = 0; col < SIZE; col++) {
+        const idx = row * SIZE + col;
+        const inp = inputs[idx];
+        if (!inp || inp.disabled) {
+          continue;
+        }
+        const value = values[row][col];
+        if (value === 0 || value !== solution[row][col]) {
+          wrongCells.add(`${row},${col}`);
+        }
+      }
+    }
+  }
 
   conflicts.forEach((key) => {
+    const [row, col] = key.split(',').map(Number);
+    const idx = row * SIZE + col;
+    if (inputs[idx]) {
+      inputs[idx].classList.add('invalid');
+      inputs[idx].classList.add('incorrect');
+    }
+  });
+
+  wrongCells.forEach((key) => {
     const [row, col] = key.split(',').map(Number);
     const idx = row * SIZE + col;
     if (inputs[idx]) {
@@ -476,13 +506,13 @@ function checkPuzzle() {
   });
 
   const msg = document.getElementById('message');
-  if (conflicts.size === 0 && checkFullBoard(values)) {
+  if (conflicts.size === 0 && wrongCells.size === 0 && checkFullBoard(values)) {
     msg.style.color = '#388e3c';
     msg.innerText = 'Congratulations! You solved the puzzle!';
     completeGame();
-  } else if (conflicts.size > 0) {
+  } else if (wrongCells.size > 0 || conflicts.size > 0) {
     msg.style.color = '#d32f2f';
-    msg.innerText = 'Some entries conflict. Fix the highlighted cells.';
+    msg.innerText = 'Some entries are missing or incorrect. Fix the highlighted cells.';
   } else {
     msg.style.color = '#d32f2f';
     msg.innerText = 'The puzzle is not complete yet.';
@@ -492,7 +522,7 @@ function checkPuzzle() {
 async function newGame() {
   const difficulty = document.getElementById('difficulty-select').value || 'Medium';
   currentDifficulty = difficulty;
-  leaderboardSubmitted = false;
+  leaderboardSaved = false;
   const res = await fetch(`/new?difficulty=${encodeURIComponent(difficulty)}`);
   const data = await res.json();
   solution = data.solution || [];
