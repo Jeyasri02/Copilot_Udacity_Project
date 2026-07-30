@@ -7,6 +7,7 @@ let solution = [];
 let hintsUsed = 0;
 let gameActive = false;
 let currentDifficulty = 'Medium';
+let leaderboardSubmitted = false;
 
 const Timer = {
   intervalId: null,
@@ -347,6 +348,11 @@ function checkFullBoard(values) {
 }
 
 function completeGame() {
+  if (leaderboardSubmitted) {
+    return;
+  }
+
+  leaderboardSubmitted = true;
   Timer.stop();
   disableEditableCells(true);
   gameActive = false;
@@ -457,32 +463,50 @@ function applyHint() {
 function clearCheckHighlights() {
   getBoardInputs().forEach((inp) => {
     inp.classList.remove('incorrect');
-    inp.classList.remove('invalid');
   });
 }
 
 function checkPuzzle() {
   const values = getBoardValues();
   clearCheckHighlights();
-  const conflicts = findConflicts(values);
   const inputs = getBoardInputs();
+  const incorrectCells = new Set();
 
-  conflicts.forEach((key) => {
-    const [row, col] = key.split(',').map(Number);
-    const idx = row * SIZE + col;
-    if (inputs[idx]) {
-      inputs[idx].classList.add('incorrect');
+  if (!solution || solution.length === 0) {
+    const msg = document.getElementById('message');
+    msg.style.color = '#d32f2f';
+    msg.innerText = 'No active puzzle to check.';
+    return;
+  }
+
+  inputs.forEach((inp) => {
+    if (inp.disabled) {
+      return;
+    }
+    const row = Number(inp.dataset.row);
+    const col = Number(inp.dataset.col);
+    const value = inp.value ? parseInt(inp.value, 10) : 0;
+
+    if (value !== solution[row][col]) {
+      incorrectCells.add(row * SIZE + col);
+    }
+  });
+
+  incorrectCells.forEach((idx) => {
+    const inp = inputs[idx];
+    if (inp) {
+      inp.classList.add('incorrect');
     }
   });
 
   const msg = document.getElementById('message');
-  if (conflicts.size === 0 && checkFullBoard(values)) {
+  if (incorrectCells.size === 0 && checkFullBoard(values)) {
     msg.style.color = '#388e3c';
     msg.innerText = 'Congratulations! You solved the puzzle!';
     completeGame();
-  } else if (conflicts.size > 0) {
+  } else if (incorrectCells.size > 0) {
     msg.style.color = '#d32f2f';
-    msg.innerText = 'Some entries conflict. Fix the highlighted cells.';
+    msg.innerText = 'Some cells are incorrect or missing. Fix the highlighted cells.';
   } else {
     msg.style.color = '#d32f2f';
     msg.innerText = 'The puzzle is not complete yet.';
